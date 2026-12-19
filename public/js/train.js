@@ -37,7 +37,7 @@
     if (!meta) return;
     currentId = id;
     history.replaceState(null, '', `/train.html?game=${encodeURIComponent(id)}`);
-    document.title = `${meta.name} | 🌱 식물키우기`;
+    document.title = `${meta.name} | 인지훈련: 식물키우기`;
     $('#gameTitle').textContent = meta.name;
     $('#gameDesc').textContent = meta.summary || '';
     $('#gameMeta').innerHTML = '';
