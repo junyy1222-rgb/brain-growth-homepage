@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>🌱 식물키우기</title>
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/train.css">
+  <link rel="stylesheet" href="/css/train-window.css">
+</head>
+<body class="train-window">
+  <header class="tw-head">
+    <a class="brand" href="/" target="_blank" rel="noopener">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>🌱 식물키우기</span>
+    </a>
+    <nav class="tw-switch" id="switch" aria-label="훈련 전환"></nav>
+  </header>
+
+  <main class="tw-main">
+    <section class="game-panel" aria-live="polite">
+      <div class="game-head">
+        <h3 id="gameTitle">훈련을 불러오는 중</h3>
+        <p id="gameDesc"></p>
+        <div class="game-meta" id="gameMeta"></div>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="gameProgress"></span></div>
+      <div id="gameStage" class="game-stage"><div class="stage-msg">잠시만 기다려 주세요.</div></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/games/engine-core.js"></script>
+  <script src="/js/games/common.js"></script>
+  <script src="/js/games/memory.js"></script>
+  <script src="/js/games/spatial.js"></script>
+  <script src="/js/games/executive.js"></script>
+  <script src="/js/runner.js"></script>
+  <script src="/js/train.js"></script>
+</body>
+</html>

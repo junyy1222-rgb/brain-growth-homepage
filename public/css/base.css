@@ -1,0 +1,120 @@
+/* 인지훈련 - 기본 스타일
+ * 디자인 방향: 하늘색 배경 카드 위에 흰 콘텐츠 카드, 플로팅 흰 내비게이션,
+ * 굵은 제목과 연한 파란 보조 텍스트, 검은 알약 버튼. (참고: dayeon.design 의 레이아웃 원리를 재구성)
+ */
+:root {
+  --primary: #2E7D4F;          /* 메인 포인트: 식물 초록 */
+  --primary-hover: #236640;
+  --primary-soft: #E6F3EB;
+  --sky: #DDEFE3;              /* 배경 연초록 */
+  --sky-2: #EEF8F1;
+  --sub: #4E7560;              /* 보조 텍스트 (연한 초록) */
+  --ink: #0A0A0A;
+  --ink-2: #2A2D34;
+  --muted: #6E7787;
+  --line: #E4EAF3;
+  --tint: #F5F8FC;
+  --bg: #FFFFFF;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(20,70,40,.05), 0 14px 34px -18px rgba(20,70,40,.28);
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 700px at 85% -10%, #F4FBF6 0%, transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, #CBE6D3 0%, transparent 60%),
+    linear-gradient(180deg, #E0F1E6 0%, #CBE5D4 100%) fixed;
+  line-height: 1.5;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+h1, h2, h3 { margin: 0; line-height: 1.2; letter-spacing: -0.03em; font-weight: 800; }
+p { margin: 0; }
+em { font-style: normal; color: var(--primary); }
+button, input, select, textarea { font-family: inherit; }
+.container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: #fff; padding: 8px 12px; z-index: 100; }
+.skip:focus { left: 8px; top: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; border-radius: 8px; }
+[hidden] { display: none !important; }
+
+/* 버튼: 참고 사이트의 검은 알약 버튼과 흰 보조 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: transform .25s cubic-bezier(.22,1,.36,1), background .2s, border-color .2s, color .2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: #000; }
+.btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--ink); }
+.btn-sm { height: 38px; padding: 0 16px; font-size: 14px; }
+.btn-lg { height: 54px; padding: 0 28px; font-size: 16px; }
+.btn-block { width: 100%; }
+.btn-danger { background: #fff; color: #A4372C; border-color: #E8C3BE; }
+.btn-danger:hover { background: #FBF3F2; }
+
+/* 상단 바: 플로팅 흰 알약 내비게이션 */
+.site-header { position: sticky; top: 0; z-index: 50; padding: 12px 0 0; background: transparent; }
+.header-inner { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 6px 0 16px; background: #fff; border-radius: 14px; box-shadow: 0 6px 20px -10px rgba(16,54,99,.25); }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; flex: none; }
+.brand img { width: 30px; height: 30px; object-fit: contain; }
+.brand-mark { display: inline-block; width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--primary); position: relative; }
+.brand-mark::before { content: ""; position: absolute; left: 8px; top: 8px; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #fff; box-sizing: border-box; }
+.brand-mark.has-img { background: center / contain no-repeat; }
+.brand-mark--plant { background: #E6F3EB; display: inline-flex; align-items: center; justify-content: center; }
+.brand-mark--plant::before { display: none; }
+.brand-mark--plant svg { display: block; }
+.brand-mark.has-img::before { display: none; }
+.brand-mark--lg { width: 56px; height: 56px; border-radius: 14px; }
+.brand-mark--lg::before { left: 16px; top: 16px; width: 24px; height: 24px; }
+.nav { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
+.nav a { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; padding: 8px 12px; border-radius: 8px; transition: background .2s; }
+.nav a:hover { background: var(--tint); }
+.nav a.is-active { background: var(--tint); color: var(--ink); }
+.nav a.is-active::after { content: none; }
+.header-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.plant-badge { font-size: 13px; color: var(--ink-2); }
+.trophy-btn { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+.trophy-btn:hover { border-color: var(--ink); }
+.menu-toggle { display: none; background: none; border: 0; padding: 10px; margin-left: auto; cursor: pointer; }
+.menu-toggle span { display: block; width: 20px; height: 1.5px; background: var(--ink); margin: 5px 0; border-radius: 2px; }
+
+.preview-bar { background: #FFF4D6; color: #7A5300; text-align: center; padding: 10px 16px; font-size: 14px; font-weight: 700; }
+.preview-bar a { color: #7A5300; }
+
+/* 섹션: 흰 카드 한 장 안에 콘텐츠를 담는 구조 */
+.section { padding: 56px 0; }
+.section > .container > .section-head,
+.section > .container > .stat-row,
+.section > .container > .chart-card,
+.section > .container > .cards,
+.section > .container > .points,
+.section > .container > .steps,
+.section > .container > .faq,
+.section > .container > .tips,
+.section > .container > .notice,
+.section > .container > .filter-row,
+.section > .container > .table-wrap { position: relative; }
+.section-tint { background: transparent; }
+.section-dark { background: transparent; }
+.section-head { max-width: 760px; margin: 0 0 28px; }
+.section-head.center { text-align: center; margin-left: auto; margin-right: auto; }
+.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--sub); text-transform: uppercase; }
+.kicker::before { content: ""; width: 14px; height: 1px; background: currentColor; }
+.section-head h2 { margin-top: 14px; font-size: 40px; font-weight: 800; letter-spacing: -0.04em; }
+.section-desc { margin-top: 14px; font-size: 17px; color: var(--sub); }
+
+/* 푸터: 번호 없는 흰 줄 */
+.site-footer { color: var(--sub); padding: 28px 0 36px; text-align: center; font-size: 14px; }
+.toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: 600; font-size: 14px; z-index: 100; }

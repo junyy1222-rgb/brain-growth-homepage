@@ -1,0 +1,48 @@
+/* 헤더 식물 배지와 트로피 룸 */
+.header-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+.plant-badge { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+.plant-badge:empty { display: none; }
+.plant-icon { font-size: 22px; line-height: 1; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-soft); border-radius: 50%; }
+.plant-text { display: flex; flex-direction: column; line-height: 1.2; }
+.plant-text b { font-size: 14px; color: var(--ink); }
+.plant-text small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+.trophy-btn { border: 1.5px solid var(--line); background: #fff; color: var(--ink-2); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.trophy-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+.trophy-modal { position: fixed; inset: 0; z-index: 200; background: rgba(17,17,17,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.trophy-modal[hidden] { display: none; }
+.trophy-card { width: min(520px, 100%); max-height: 80vh; overflow: auto; background: #fff; border-radius: 22px; padding: 26px; box-shadow: 0 24px 48px rgba(0,0,0,.18); }
+.trophy-head { display: flex; align-items: center; justify-content: space-between; }
+.trophy-head h2 { margin: 0; font-size: 22px; }
+.trophy-close { border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--ink-2); padding: 4px 8px; }
+.trophy-lead { margin: 8px 0 16px; color: var(--muted); font-size: 14px; }
+.trophy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.trophy-item { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #F7F9FD; }
+.trophy-item b { display: block; font-size: 15px; }
+.trophy-item small { color: var(--muted); font-size: 13px; }
+.trophy-icon { font-size: 26px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: #E8F0FB; border-radius: 12px; }
+.trophy-empty { color: var(--muted); font-size: 15px; padding: 18px 0; text-align: center; }
+
+.stat-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+.unlock-badge { display: inline-block; margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--muted); background: var(--tint); border-radius: 999px; padding: 4px 10px; }
+.unlock-badge.on { color: #fff; background: var(--primary); }
+.unlock-badge[hidden] { display: none; }
+.plant-stage-name { font-size: 20px; }
+
+@media (max-width: 900px) {
+  .header-tools { margin-left: auto; min-width: 0; flex-shrink: 1; }
+  .plant-badge { min-width: 0; padding: 2px 8px 2px 2px; }
+  .plant-text small { display: none; }
+  .plant-text b { white-space: nowrap; }
+  .trophy-btn { padding: 6px 10px; font-size: 13px; }
+}
+
+@media (max-width: 560px) {
+  /* 좁은 화면: 단계 이름은 보이고 트로피 버튼은 짧게 */
+  .plant-badge { padding: 2px; }
+  .trophy-btn { padding: 6px 8px; font-size: 12px; }
+  .header-inner { gap: 8px; }
+}
