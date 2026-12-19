@@ -3,18 +3,22 @@
 const { db } = require('./db');
 const { defaultContent } = require('./defaultContent');
 
-function ensureState() {
-  const row = db.prepare('SELECT id FROM site_state WHERE id = 1').get();
-  if (!row) {
+async function ensureState() {
+  const r = await db.execute('SELECT id FROM site_state WHERE id = 1');
+  if (r.rows.length === 0) {
     const json = JSON.stringify(defaultContent);
-    db.prepare(`INSERT INTO site_state (id, draft_json, live_json, review_status, updated_by)
-                VALUES (1, ?, ?, 'editing', 'system')`).run(json, json);
+    await db.execute({
+      sql: `INSERT INTO site_state (id, draft_json, live_json, review_status, updated_by)
+            VALUES (1, ?, ?, 'editing', 'system')`,
+      args: [json, json],
+    });
   }
 }
 
-function getLive() {
-  ensureState();
-  return JSON.parse(db.prepare('SELECT live_json FROM site_state WHERE id = 1').get().live_json);
+async function getLive() {
+  await ensureState();
+  const r = await db.execute('SELECT live_json FROM site_state WHERE id = 1');
+  return JSON.parse(r.rows[0].live_json);
 }
 
 module.exports = { ensureState, getLive };

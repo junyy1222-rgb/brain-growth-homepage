@@ -1,22 +1,30 @@
 'use strict';
-// SQLite 데이터베이스 (Node.js 내장 node:sqlite 사용, 별도 DB 서버 불필요)
+// 데이터베이스 연결 (libSQL 클라이언트).
+// - 운영(Vercel): TURSO_DATABASE_URL, TURSO_AUTH_TOKEN 환경변수로 Turso DB에 연결
+// - 로컬 개발/테스트: 환경변수가 없으면 data/site.db 파일 DB를 사용
 const fs = require('fs');
 const path = require('path');
-const { DatabaseSync } = require('node:sqlite');
+const { createClient } = require('@libsql/client');
 
 const ROOT = path.join(__dirname, '..');
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
 const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'site.db');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
+const REMOTE_URL = process.env.TURSO_DATABASE_URL || '';
+let url;
+if (REMOTE_URL) {
+  url = REMOTE_URL;
+} else {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  url = 'file:' + DB_PATH;
+}
 
-const db = new DatabaseSync(DB_PATH);
+const db = createClient({
+  url,
+  authToken: process.env.TURSO_AUTH_TOKEN || undefined,
+});
 
-db.exec(`
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-
+const SCHEMA = `
 -- 사이트 설정 1행: 편집본(draft)과 게시본(live)을 분리해 저장
 CREATE TABLE IF NOT EXISTS site_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -80,18 +88,34 @@ CREATE TABLE IF NOT EXISTS record_clears (
   client_id TEXT PRIMARY KEY,
   cleared_at INTEGER NOT NULL
 );
-`);
+`;
 
-// 응용 모드 구분 컬럼 (기존 DB에는 CREATE TABLE IF NOT EXISTS로 추가되지 않으므로 별도 마이그레이션)
-const hasMode = db.prepare("SELECT 1 AS x FROM pragma_table_info('training_sessions') WHERE name = 'mode'").get();
-if (!hasMode) {
-  db.exec("ALTER TABLE training_sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'");
-}
-db.exec('CREATE INDEX IF NOT EXISTS idx_ts_mode ON training_sessions(game, mode, status)');
-// 응답 원본 저장 열 (채점 검증용). 기존 DB에도 추가됩니다.
-const hasResp = db.prepare("SELECT 1 AS x FROM pragma_table_info('training_sessions') WHERE name = 'responses_json'").get();
-if (!hasResp) {
-  db.exec("ALTER TABLE training_sessions ADD COLUMN responses_json TEXT");
+// 스키마 생성과 구버전 열 마이그레이션. 여러 번 호출해도 안전합니다.
+let readyPromise = null;
+function ready() {
+  if (!readyPromise) readyPromise = init();
+  return readyPromise;
 }
 
-module.exports = { db, DATA_DIR, DB_PATH };
+async function init() {
+  await db.executeMultiple(SCHEMA);
+  await ensureColumn('training_sessions', 'mode', "ALTER TABLE training_sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'");
+  await ensureColumn('training_sessions', 'responses_json', 'ALTER TABLE training_sessions ADD COLUMN responses_json TEXT');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_ts_mode ON training_sessions(game, mode, status)');
+}
+
+// 서버리스에서는 여러 인스턴스가 동시에 시작할 수 있으므로, 이미 추가된 열이면 무시합니다.
+async function ensureColumn(table, column, alterSql) {
+  const r = await db.execute({
+    sql: "SELECT 1 AS x FROM pragma_table_info(?) WHERE name = ?",
+    args: [table, column],
+  });
+  if (r.rows.length > 0) return;
+  try {
+    await db.execute(alterSql);
+  } catch (e) {
+    if (!/duplicate column/i.test(String(e && e.message))) throw e;
+  }
+}
+
+module.exports = { db, ready, DATA_DIR, DB_PATH };

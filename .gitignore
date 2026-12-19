@@ -21,3 +21,6 @@ Thumbs.db
 
 # root images (not part of the site)
 /AI4AX.png
+
+.vercel
+.env*

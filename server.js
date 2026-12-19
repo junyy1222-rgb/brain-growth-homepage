@@ -2,7 +2,7 @@
 const path = require('path');
 const express = require('express');
 
-const { db, DATA_DIR } = require('./src/db');
+const { db, ready, DATA_DIR } = require('./src/db');
 const content = require('./src/contentService');
 const sessions = require('./src/sessionService');
 
@@ -15,10 +15,13 @@ app.use(express.json({ limit: '2mb' }));
 // ---------- 정적 파일 ----------
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
+// 비동기 라우트의 오류를 공통 처리기로 넘깁니다.
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
 // ---------- 공개 API ----------
-app.get('/api/site', (req, res) => {
-  res.json(content.getLive());
-});
+app.get('/api/site', wrap(async (req, res) => {
+  res.json(await content.getLive());
+}));
 
 // 훈련 세션: 서버가 seed를 발급하고, 제출된 응답을 서버에서 재채점합니다.
 // 클라이언트가 보낸 정답/점수는 사용하지 않습니다.
@@ -41,83 +44,91 @@ function sendError(res, e) {
   return res.status(500).json({ error: '서버 오류가 발생했습니다.' });
 }
 
-app.post('/api/sessions/start', rateLimit, (req, res) => {
+app.post('/api/sessions/start', rateLimit, wrap(async (req, res) => {
   try {
     const b = req.body || {};
-    res.status(201).json(sessions.startSession({
+    res.status(201).json(await sessions.startSession({
       clientId: String(b.clientId || '').slice(0, 64),
       game: String(b.game || ''),
       level: b.level,
       mode: String(b.mode || 'normal'),
     }));
   } catch (e) { sendError(res, e); }
-});
+}));
 
-app.post('/api/sessions/:id/finish', rateLimit, (req, res) => {
+app.post('/api/sessions/:id/finish', rateLimit, wrap(async (req, res) => {
   try {
     const b = req.body || {};
-    res.json(sessions.finishSession(
+    res.json(await sessions.finishSession(
       String(req.params.id || '').slice(0, 64),
       String(b.clientId || '').slice(0, 64),
       Array.isArray(b.responses) ? b.responses : [],
       b.activeMs
     ));
   } catch (e) { sendError(res, e); }
-});
+}));
 
 // 식물 상태와 트로피 목록 (익명 clientId 기준)
-app.get('/api/plant', (req, res) => {
+app.get('/api/plant', wrap(async (req, res) => {
   try {
     const clientId = String(req.query.clientId || '').slice(0, 64);
     if (!clientId) return res.status(400).json({ error: '잘못된 요청입니다.' });
-    res.json(sessions.getPlant(clientId));
+    res.json(await sessions.getPlant(clientId));
   } catch (e) { sendError(res, e); }
-});
+}));
 
 // 과제별 완주 횟수와 단계 해금 여부
-app.get('/api/unlocks', (req, res) => {
+app.get('/api/unlocks', wrap(async (req, res) => {
   try {
     const clientId = String(req.query.clientId || '').slice(0, 64);
-    if (!clientId) return res.json(sessions.getUnlocks(''));
-    res.json(sessions.getUnlocks(clientId));
+    res.json(await sessions.getUnlocks(clientId));
   } catch (e) { sendError(res, e); }
-});
+}));
 
-app.get('/api/trophies', (req, res) => {
+app.get('/api/trophies', wrap(async (req, res) => {
   try {
     const clientId = String(req.query.clientId || '').slice(0, 64);
     if (!clientId) return res.json([]);
-    res.json(sessions.listTrophies(clientId));
+    res.json(await sessions.listTrophies(clientId));
   } catch (e) { sendError(res, e); }
-});
+}));
 
-app.get('/api/results', (req, res) => {
-  const clientId = String(req.query.clientId || '').slice(0, 64);
-  if (!clientId) return res.json([]);
-  const cl = db.prepare('SELECT cleared_at FROM record_clears WHERE client_id = ?').get(clientId);
-  const since = cl ? cl.cleared_at : 0;
-  const rows = db.prepare(`SELECT game, level, correct, trial_count AS total, score, avg_rt_ms, perfect,
-                                  finished_at, (finished_at - started_at) AS duration_ms
-                            FROM training_sessions WHERE client_id = ? AND status = 'finished' AND finished_at > ?
-                            ORDER BY finished_at DESC LIMIT 200`).all(clientId, since);
-  res.json(rows.map((r) => ({
-    game: r.game, level: r.level, correct: r.correct, total: r.total, score: r.score,
-    avg_rt_ms: r.avg_rt_ms, perfect: r.perfect, duration_ms: r.duration_ms,
-    created_at: new Date(r.finished_at).toISOString(),
-  })));
-});
+app.get('/api/results', wrap(async (req, res) => {
+  try {
+    const clientId = String(req.query.clientId || '').slice(0, 64);
+    if (!clientId) return res.json([]);
+    const cl = await db.execute({ sql: 'SELECT cleared_at FROM record_clears WHERE client_id = ?', args: [clientId] });
+    const since = cl.rows[0] ? Number(cl.rows[0].cleared_at) : 0;
+    const r = await db.execute({
+      sql: `SELECT game, level, correct, trial_count AS total, score, avg_rt_ms, perfect,
+                   finished_at, (finished_at - started_at) AS duration_ms
+            FROM training_sessions WHERE client_id = ? AND status = 'finished' AND finished_at > ?
+            ORDER BY finished_at DESC LIMIT 200`,
+      args: [clientId, since],
+    });
+    res.json(r.rows.map((x) => ({
+      game: x.game, level: x.level, correct: x.correct, total: x.total, score: x.score,
+      avg_rt_ms: x.avg_rt_ms, perfect: x.perfect, duration_ms: x.duration_ms,
+      created_at: new Date(Number(x.finished_at)).toISOString(),
+    })));
+  } catch (e) { sendError(res, e); }
+}));
 
 // 이 브라우저의 훈련 기록 목록만 숨김 (물방울, 트로피, 단계 해금 기록은 유지)
-app.delete('/api/results', (req, res) => {
+app.delete('/api/results', wrap(async (req, res) => {
   const clientId = String((req.body || {}).clientId || '').slice(0, 64);
   if (!clientId) return res.status(400).json({ error: '잘못된 요청입니다.' });
   try {
-    db.prepare('INSERT INTO record_clears (client_id, cleared_at) VALUES (?, ?) ON CONFLICT(client_id) DO UPDATE SET cleared_at = excluded.cleared_at').run(clientId, Date.now());
+    await db.execute({
+      sql: `INSERT INTO record_clears (client_id, cleared_at) VALUES (?, ?)
+            ON CONFLICT(client_id) DO UPDATE SET cleared_at = excluded.cleared_at`,
+      args: [clientId, Date.now()],
+    });
   } catch (e) {
     return sendError(res, e);
   }
   res.json({ ok: true });
-});
+}));
 
 // 알 수 없는 API
 app.use('/api', (req, res) => res.status(404).json({ error: 'not found' }));
@@ -127,12 +138,17 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: '서버 오류가 발생했습니다.' });
 });
 
-// 최초 실행 준비 (콘텐츠 기본값 생성)
-content.ensureState();
+// 스키마 준비와 기본 콘텐츠 생성은 첫 요청 전에 끝나야 합니다.
+const startup = ready().then(() => content.ensureState());
 
-app.listen(PORT, () => {
-  console.log(`인지훈련 서버 실행: http://localhost:${PORT}`);
-  console.log(`데이터 폴더: ${DATA_DIR}`);
-});
+// 서버리스(Vercel)에서는 app을 내보내고, 로컬에서 직접 실행할 때만 포트를 엽니다.
+if (require.main === module) {
+  startup.then(() => {
+    app.listen(PORT, () => {
+      console.log(`인지훈련 서버 실행: http://localhost:${PORT}`);
+      console.log(`데이터 폴더: ${DATA_DIR}`);
+    });
+  });
+}
 
 module.exports = app;
