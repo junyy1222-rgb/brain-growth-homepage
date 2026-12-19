@@ -17,22 +17,6 @@ db.exec(`
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  username TEXT UNIQUE NOT NULL,
-  display_name TEXT,
-  password_hash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','editor')),
-  active INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
-);
-
-CREATE TABLE IF NOT EXISTS sessions (
-  token TEXT PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL
-);
-
 -- 사이트 설정 1행: 편집본(draft)과 게시본(live)을 분리해 저장
 CREATE TABLE IF NOT EXISTS site_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -42,32 +26,6 @@ CREATE TABLE IF NOT EXISTS site_state (
   requested_by TEXT,
   updated_by TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
-);
-
-CREATE TABLE IF NOT EXISTS revisions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  json TEXT NOT NULL,
-  note TEXT,
-  author TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
-);
-
-CREATE TABLE IF NOT EXISTS uploads (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  filename TEXT NOT NULL,
-  original_name TEXT,
-  mime TEXT,
-  size INTEGER,
-  uploaded_by TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
-);
-
-CREATE TABLE IF NOT EXISTS audit_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  username TEXT,
-  action TEXT NOT NULL,
-  detail TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
 CREATE TABLE IF NOT EXISTS training_results (
@@ -136,9 +94,4 @@ if (!hasResp) {
   db.exec("ALTER TABLE training_sessions ADD COLUMN responses_json TEXT");
 }
 
-function audit(username, action, detail) {
-  db.prepare('INSERT INTO audit_log (username, action, detail) VALUES (?, ?, ?)')
-    .run(username || 'system', action, detail ? JSON.stringify(detail) : null);
-}
-
-module.exports = { db, audit, DATA_DIR, DB_PATH };
+module.exports = { db, DATA_DIR, DB_PATH };

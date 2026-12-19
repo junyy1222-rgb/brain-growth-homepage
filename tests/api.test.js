@@ -30,9 +30,11 @@ test('공개 콘텐츠 API가 JSON을 반환한다', async () => {
   assert.equal(d.methods.items.length, 6);
 });
 
-test('관리자 API는 로그인 없이 접근할 수 없다', async () => {
-  const r = await fetch(`${BASE}/api/admin/content`);
-  assert.equal(r.status, 401);
+test('관리자 기능은 제거되어 관리자 API와 /admin 페이지가 없다', async () => {
+  const api = await fetch(`${BASE}/api/admin/content`);
+  assert.equal(api.status, 404);
+  const page = await fetch(`${BASE}/admin`);
+  assert.equal(page.status, 404);
 });
 
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

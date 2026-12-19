@@ -19,6 +19,5 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# admin uploads and root images (public status undecided)
-public/uploads/
+# root images (not part of the site)
 /AI4AX.png

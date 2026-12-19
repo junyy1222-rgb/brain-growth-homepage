@@ -1,6 +1,6 @@
 /* 사용자 사이트 메인 스크립트
- * - /api/site(게시본) 또는 미리보기(?preview=1, 관리자 로그인 필요)의 콘텐츠로 화면을 조립합니다.
- * - 훈련 결과는 브라우저 clientId 로 서버에 저장하고, 난이도는 정답률에 따라 자동 조절합니다.
+ * - /api/site의 게시 콘텐츠로 화면을 조립합니다.
+ * - 훈련 결과는 브라우저 clientId로 서버에 저장합니다. 난이도는 자동으로 바뀌지 않습니다.
  */
 (function () {
   'use strict';
@@ -9,8 +9,6 @@
   const U = window.TrainingUtil;
   const RV = window.RecordView;
   const $ = (s) => document.querySelector(s);
-  const params = new URLSearchParams(location.search);
-  const PREVIEW = params.get('preview') === '1';
 
   const state = { site: null };
   const clientId = () => window.GameRunner.clientId();
@@ -127,22 +125,16 @@
 
   // ---------- 시작 ----------
   async function start() {
-    const url = PREVIEW ? '/api/admin/content' : '/api/site';
     let data;
     try {
-      const r = await fetch(url, { credentials: 'same-origin' });
+      const r = await fetch('/api/site', { credentials: 'same-origin' });
       if (!r.ok) throw new Error('load failed');
       data = await r.json();
     } catch (e) {
       $('#main').innerHTML = '<div class="container" style="padding:80px 0"><div class="empty">콘텐츠를 불러오지 못했습니다. 서버 상태를 확인하세요.</div></div>';
       return;
     }
-    if (PREVIEW) {
-      $('#previewBar').hidden = false;
-      render(data.draft);
-    } else {
-      render(data);
-    }
+    render(data);
   }
 
   start();
